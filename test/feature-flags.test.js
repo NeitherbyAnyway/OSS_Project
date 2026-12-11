@@ -171,7 +171,12 @@ test("telemetry schema only accepts known flags, variants, and anonymous identif
   );
   assert.throws(
     () => createTelemetryEvent(
-      { eventName: "flag_exposure", flagKey: "missing", userId: "visitor-1" },
+      {
+        eventName: "flag_exposure",
+        flagKey: "missing",
+        enabled: true,
+        userId: "visitor-1",
+      },
       DEFAULT_FLAGS,
       DEFAULT_EXPERIMENTS,
     ),
