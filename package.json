@@ -1,0 +1,28 @@
+{
+  "name": "@neitherbyanyway/oss-project-dashboard",
+  "version": "1.0.0",
+  "description": "Static DORA dashboard for the OSS Project",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NeitherbyAnyway/OSS_Project.git"
+  },
+  "files": [
+    "bin/serve-dashboard.js",
+    "docs/dora-dashboard.png",
+    "site/index.html"
+  ],
+  "bin": {
+    "oss-project-dashboard": "bin/serve-dashboard.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node bin/serve-dashboard.js"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
