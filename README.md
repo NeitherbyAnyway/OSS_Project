@@ -101,6 +101,28 @@ Pages를 처음 사용할 때는 저장소의 **Settings > Pages > Build and dep
 
 실행 시간과 캐시 hit/miss를 비교한 측정 결과는 [Week 8 최적화 보고서](docs/week-eight-optimization-report.md)를 참고하세요.
 
+## npm 패키지와 Docker 이미지
+
+대시보드는 `@neitherbyanyway/oss-project-dashboard` npm 패키지와 `ghcr.io/neitherbyanyway/oss-project-dashboard` 컨테이너 이미지로 배포할 수 있습니다. PR에서는 Node 테스트와 Docker 빌드·실행 smoke test를 수행하고, `main`에 반영되면 `GITHUB_TOKEN`의 `packages: write` 권한으로 GitHub Packages와 GHCR에 게시합니다. PR 검증 단계에서는 레지스트리에 배포하지 않습니다.
+
+로컬 실행에는 Node.js 20 이상과 Docker가 필요합니다.
+
+```bash
+npm ci
+npm test
+npm start
+# http://127.0.0.1:8080 에서 대시보드 확인
+
+docker build -t oss-project-dashboard .
+docker run --rm -p 8080:80 oss-project-dashboard
+```
+
+새 npm 버전을 배포할 때는 `package.json`과 `package-lock.json`의 버전을 함께 올린 뒤 `main`에 반영합니다. 동일 버전의 재실행은 이미 게시된 패키지를 확인해 건너뜁니다. 컨테이너는 `latest`, 패키지 버전, 커밋 SHA 태그로 게시됩니다.
+
+Dependabot은 매주 월요일 UTC 03:00에 npm, Docker, GitHub Actions 업데이트를 확인합니다. 자동 병합은 검토 가능한 **patch 업데이트만** 대상으로 하며, `main`의 필수 검사를 통과해야 합니다. 이를 사용하려면 저장소 설정에서 **Allow auto-merge**를 켜고 `main`에 필수 상태 검사를 지정해야 합니다. 의존성 보안 워크플로는 PR/변경 시와 매주 월요일 UTC 03:30에 `npm audit`을 실행하고, 결과 요약과 30일 보관 JSON 보고서를 남깁니다. High/Critical 취약점은 검사를 실패 처리합니다. npm 의존성이 없는 경우 보고서는 취약점 0건을 기록합니다.
+
+동작과 게시 절차는 [Week 9 패키지·보안 보고서](docs/week-nine-package-security.md)에 정리되어 있습니다.
+
 ## 결과물 활용
 
 - 수업 보고서 작성
