@@ -50,10 +50,12 @@ jobs:
           mkdir -p _site
           cp site/index.html _site/index.html
           cp docs/dora-dashboard.png _site/dora-dashboard.png
+          cp site/healthz _site/healthz
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload Pages site
+        uses: actions/upload-artifact@v4
         with:
+          name: pages-site
           path: _site
 
   test:
@@ -103,14 +105,18 @@ jobs:
       )
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: write
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Download Pages site
+        uses: actions/download-artifact@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          name: pages-site
+          path: _site
+
+      - name: Publish site to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./_site
+          keep_files: true

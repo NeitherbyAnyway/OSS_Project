@@ -1,0 +1,124 @@
+name: Cloud Run deployment
+
+on:
+  workflow_run:
+    workflows: ["Package and container"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      vars.GCP_PROJECT_ID != '' &&
+      vars.GCP_REGION != '' &&
+      vars.GCP_ARTIFACT_REPOSITORY != '' &&
+      vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' &&
+      vars.GCP_DEPLOYER_SERVICE_ACCOUNT != '' &&
+      vars.GCP_RUNTIME_SERVICE_ACCOUNT != '' &&
+      vars.CLOUD_RUN_SERVICE != '' &&
+      (
+        (github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/main') ||
+        (github.event_name == 'workflow_run' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.head_branch == 'main')
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      GCP_ARTIFACT_REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
+      GCP_DEPLOYER_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+      GCP_RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Check out validated source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Set image tag
+        id: image
+        shell: bash
+        run: |
+          short_sha="${SOURCE_SHA:0:12}"
+          image="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPOSITORY}/oss-project-dashboard:sha-${short_sha}"
+          echo "name=${image}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push container image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.image.outputs.name }}
+
+      - name: Deploy to Cloud Run
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        shell: bash
+        run: |
+          gcloud run deploy "$CLOUD_RUN_SERVICE" \
+            --image "$IMAGE" \
+            --project "$GCP_PROJECT_ID" \
+            --region "$GCP_REGION" \
+            --platform managed \
+            --allow-unauthenticated \
+            --port 80 \
+            --service-account "$GCP_RUNTIME_SERVICE_ACCOUNT" \
+            --startup-probe "httpGet.path=/healthz,httpGet.port=80,periodSeconds=10,timeoutSeconds=2,failureThreshold=6" \
+            --liveness-probe "httpGet.path=/healthz,httpGet.port=80,periodSeconds=30,timeoutSeconds=2,failureThreshold=3" \
+            --quiet
+
+      - name: Verify deployment and record service URL
+        id: verify
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        shell: bash
+        run: |
+          service_url="$(gcloud run services describe "$CLOUD_RUN_SERVICE" \
+            --project "$GCP_PROJECT_ID" \
+            --region "$GCP_REGION" \
+            --format='value(status.url)')"
+          curl --fail --show-error --silent --retry 12 --retry-delay 5 --retry-connrefused \
+            "${service_url}/healthz" --output "$RUNNER_TEMP/cloud-run-healthz.txt"
+          grep -q "ok" "$RUNNER_TEMP/cloud-run-healthz.txt"
+          curl --fail --show-error --silent "${service_url}/" \
+            --output "$RUNNER_TEMP/cloud-run-homepage.html"
+          grep -q "OSS Project" "$RUNNER_TEMP/cloud-run-homepage.html"
+          echo "url=${service_url}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Cloud Run deployment"
+            echo "- Image: \`${IMAGE}\`"
+            echo "- Service URL: ${service_url}"
+            echo "- Startup and liveness probes: \`/healthz\`"
+            echo "- Post-deployment health and homepage checks: passed"
+          } >> "$GITHUB_STEP_SUMMARY"
