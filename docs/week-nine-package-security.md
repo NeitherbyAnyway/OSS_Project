@@ -11,7 +11,7 @@ The static dashboard is packaged as `@neitherbyanyway/oss-project-dashboard` and
 
 `Package and container` runs package tests, checks the npm tarball contents, builds the Docker image, starts it, and requests both the page and its image. Pull requests only validate. A successful push to `main` publishes both artifacts using the workflow's scoped `GITHUB_TOKEN` permissions; no personal access token is stored.
 
-The initial package version is `1.0.0`. After that version is published from `main`, update both manifests with `npm version patch --no-git-tag-version` and merge the change to publish `1.0.1`. The workflow skips a package version that already exists, so rerunning a release does not attempt to overwrite an immutable version.
+The initial `1.0.0` package and container were successfully published from `main`. This follow-up updates both npm manifests to `1.0.1`; merging it will publish the next patch version. The workflow skips a package version that already exists, so rerunning a release does not attempt to overwrite an immutable version.
 
 ## Dependency update policy
 
