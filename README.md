@@ -118,7 +118,7 @@ npm start
 # http://127.0.0.1:8080 에서 대시보드 확인
 
 docker build -t oss-project-dashboard .
-docker run --rm -p 8080:80 oss-project-dashboard
+docker run --rm -p 8080:8080 oss-project-dashboard
 ```
 
 새 npm 버전을 배포할 때는 `package.json`과 `package-lock.json`의 버전을 함께 올린 뒤 `main`에 반영합니다. 동일 버전의 재실행은 이미 게시된 패키지를 확인해 건너뜁니다. 컨테이너는 `latest`, 패키지 버전, 커밋 SHA 태그로 게시됩니다.
@@ -126,6 +126,14 @@ docker run --rm -p 8080:80 oss-project-dashboard
 Dependabot은 매주 월요일 UTC 03:00에 npm, Docker, GitHub Actions 업데이트를 확인합니다. 자동 병합은 검토 가능한 **patch 업데이트만** 대상으로 하며, `main`의 필수 검사를 통과해야 합니다. 이를 사용하려면 저장소 설정에서 **Allow auto-merge**를 켜고 `main`에 필수 상태 검사를 지정해야 합니다. 의존성 보안 워크플로는 PR/변경 시와 매주 월요일 UTC 03:30에 `npm audit`을 실행하고, 결과 요약과 30일 보관 JSON 보고서를 남깁니다. High/Critical 취약점은 검사를 실패 처리합니다. npm 의존성이 없는 경우 보고서는 취약점 0건을 기록합니다.
 
 동작과 게시 절차는 [Week 9 패키지·보안 보고서](docs/week-nine-package-security.md)에 정리되어 있습니다.
+
+## Feature Flags 및 실험 보고서
+
+`/experiments.html`에서 익명 ID 기반 Feature Flags와 안정적인 A/B variant 배정을 확인할 수 있습니다. 서버는 식별자 대신 해시된 ID와 이벤트 유형만 로그에 기록합니다. Cloud Run에서 `FEATURE_FLAGS_JSON` 및 `EXPERIMENTS_JSON` 환경 변수를 설정해 rollout 비율이나 실험 variant 비율을 조정할 수 있습니다.
+
+11–13주차 실험 가이드, 10개 합성 persona 프롬프트, 익명 피드백 CSV 형식, `[EXPERIMENT]` 이슈 양식은 [실험 및 주간 보고서 안내](docs/week-eleven-thirteen-experimentation.md)에 있습니다. 매주 일요일과 실험 이슈 변경 시 Actions가 보고서를 요약에 기록하고 30일 artifact로 보관합니다. 실제 참가자 피드백이 없으면 결과는 **INCOMPLETE**이며, 합성 persona 프롬프트는 실제 사용자 조사나 2주간의 검증을 대신하지 않습니다. 프로젝트 보드를 만든 후에는 `EXPERIMENT_PROJECT_URL` Actions variable을 설정하세요.
+
+제출용 산출물은 [Week 10 배포 URL 및 workflow](docs/submission/week-10-deployment-deliverable.md)와 [Week 13 LLM persona 시뮬레이션 보고서](reports/week-13-llm-persona-simulation.md)를 참고하세요. LLM 시뮬레이션 결과와 실제 사용자 관측 결과는 구분해 기록합니다.
 
 ## 결과물 활용
 

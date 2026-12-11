@@ -100,6 +100,7 @@
         <nav class="links" aria-label="프로젝트 링크">
           <a href="https://github.com/NeitherbyAnyway/OSS_Project">GitHub 저장소</a>
           <a href="https://github.com/NeitherbyAnyway/OSS_Project/actions">Actions 실행 내역</a>
+          <a href="experiments.html">Feature flag 실험실</a>
         </nav>
       </header>
 
@@ -118,5 +119,14 @@
         <p><a href="https://github.com/NeitherbyAnyway/OSS_Project/blob/main/README.md">프로젝트 문서와 사용 방법 보기</a></p>
       </footer>
     </main>
+    <script>
+      if (window.location.hostname.endsWith(".github.io")) {
+        const experimentLab = document.querySelector('a[href="experiments.html"]');
+        experimentLab.href =
+          "https://oss-project-dashboard-298274749356.asia-northeast3.run.app/experiments.html";
+        experimentLab.target = "_blank";
+        experimentLab.rel = "noopener";
+      }
+    </script>
   </body>
 </html>

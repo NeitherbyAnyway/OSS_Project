@@ -2,14 +2,14 @@
 
 ## Package and container
 
-The static dashboard is packaged as `@neitherbyanyway/oss-project-dashboard` and served from an Nginx container. The npm package includes the HTML, dashboard image, and a dependency-free Node.js server command.
+The dashboard is packaged as `@neitherbyanyway/oss-project-dashboard` and served by a dependency-free Node.js HTTP server in both the npm package and container image.
 
 | Artifact | Registry | Published tags |
 |---|---|---|
 | npm package | `https://npm.pkg.github.com` | `package.json` version |
 | Container image | `ghcr.io/neitherbyanyway/oss-project-dashboard` | `latest`, package version, commit SHA |
 
-`Package and container` runs package tests, checks the npm tarball contents, builds the Docker image, starts it, and requests both the page and its image. Pull requests only validate. A successful push to `main` publishes both artifacts using the workflow's scoped `GITHUB_TOKEN` permissions; no personal access token is stored.
+`Package and container` runs package tests with an 80% line, branch, and function coverage threshold, checks the npm tarball contents, builds the Docker image, starts it, and requests the dashboard, experiment lab, feature-flag API, health endpoint, and image. Pull requests only validate. A successful push to `main` publishes both artifacts using the workflow's scoped `GITHUB_TOKEN` permissions; no personal access token is stored.
 
 The initial `1.0.0` package and container were successfully published from `main`. This follow-up updates both npm manifests to `1.0.1`; merging it will publish the next patch version. The workflow skips a package version that already exists, so rerunning a release does not attempt to overwrite an immutable version.
 
@@ -34,7 +34,7 @@ npm ci
 npm test
 npm pack --dry-run
 docker build -t oss-project-dashboard .
-docker run --rm -p 8080:80 oss-project-dashboard
+docker run --rm -p 8080:8080 oss-project-dashboard
 ```
 
 Open `http://127.0.0.1:8080` and confirm the page and `/dora-dashboard.png` load. In CI, this smoke test runs against a locally built image before any registry publish.

@@ -80,7 +80,7 @@ The Cloud Run workflow runs after a successful `Package and container` workflow 
    | `GCP_RUNTIME_SERVICE_ACCOUNT` | `$RUNTIME_EMAIL` |
    | `CLOUD_RUN_SERVICE` | `oss-project-dashboard` |
 
-The first successful deployment creates a public Cloud Run service. GitHub Actions uses a SHA-tagged Docker image, configures Cloud Run startup and liveness HTTP probes on `/health`, and checks both `/health` and the dashboard after deployment. Cloud Run sends container logs to Cloud Logging and exposes service/request metrics in Cloud Monitoring; the APIs are enabled by the setup commands above.
+The first successful deployment creates a public Cloud Run service. GitHub Actions uses a SHA-tagged Docker image, configures Cloud Run startup and liveness HTTP probes on `/health` at port 8080, and checks both `/health` and the dashboard after deployment. The same service exposes the feature-flag and experiment APIs used by the Week 11 lab. Cloud Run sends container logs to Cloud Logging and exposes service/request metrics in Cloud Monitoring; the APIs are enabled by the setup commands above.
 
 ## Validation and operations
 

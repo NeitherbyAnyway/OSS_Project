@@ -1,0 +1,52 @@
+name: Lean Startup experiment report
+
+on:
+  schedule:
+    - cron: "15 0 * * 0"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "experiments/lean_startup/feedback-template.csv"
+      - ".github/scripts/lean_startup_report.py"
+      - ".github/workflows/lean-startup-report.yml"
+  issues:
+    types: [opened, edited, closed, reopened]
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test report generator
+        run: python -m unittest discover -s .github/scripts -p "test_*.py"
+
+      - name: Generate the weekly experiment report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          EXPERIMENT_PROJECT_URL: ${{ vars.EXPERIMENT_PROJECT_URL }}
+        run: >-
+          python .github/scripts/lean_startup_report.py
+          --input experiments/lean_startup/feedback-template.csv
+          --output reports/week-13-lean-startup.md
+
+      - name: Upload experiment report
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-startup-weekly-report
+          path: reports/week-13-lean-startup.md
+          if-no-files-found: error
+          retention-days: 30
