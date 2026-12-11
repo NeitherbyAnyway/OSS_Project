@@ -1,0 +1,45 @@
+name: Pages PR preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+    paths:
+      - "site/**"
+      - "docs/dora-dashboard.png"
+      - ".github/workflows/pages-pr-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out pull request
+        if: github.event.action != 'closed'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Build preview site
+        if: github.event.action != 'closed'
+        shell: bash
+        run: |
+          mkdir -p _site
+          cp site/index.html _site/index.html
+          cp docs/dora-dashboard.png _site/dora-dashboard.png
+          cp site/healthz _site/healthz
+
+      - name: Deploy or remove pull request preview
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: _site
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
+          action: auto
+          wait-for-pages-deployment: false

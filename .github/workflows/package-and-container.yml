@@ -75,6 +75,8 @@ jobs:
           done
           grep -q "OSS Project" dashboard-smoke.html
           curl --fail --silent http://127.0.0.1:8080/dora-dashboard.png -o /dev/null
+          curl --fail --silent http://127.0.0.1:8080/healthz -o healthz-smoke.txt
+          grep -q "ok" healthz-smoke.txt
 
   publish:
     needs: validate

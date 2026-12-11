@@ -93,13 +93,17 @@
 
 `.github/workflows/ci-cd.yml`은 pull request와 `main` 브랜치 push에서 실행됩니다. Build와 Test는 서로 의존하지 않으므로 병렬 실행하고, Deploy는 Build·Test 성공과 변경 파일 조건을 모두 기다립니다. Build는 Python 스크립트를 lint하고 Pages 사이트를 아티팩트로 업로드합니다. Test는 [재사용 워크플로](.github/workflows/reusable-python-tests.yml)로 분리되어 Python 3.11/3.12/3.13과 Ubuntu/Windows 조합에서 실행됩니다. Python 설정 및 선택적 pip 캐시는 [Composite Action](.github/actions/setup-python/action.yml)으로 공통화했습니다.
 
-개발 의존성은 [`requirements-dev.txt`](requirements-dev.txt)에 고정하고 Build 단계에서 pip 캐시를 사용합니다. cache hit 여부와 의존성 설치 시간은 Actions 실행 요약에 기록됩니다. 선택적 배포를 위해 변경 파일을 검사하며 `site/` 또는 `docs/dora-dashboard.png`가 바뀐 `main` push만 Pages에 배포합니다. Pull request에서는 배포하지 않으며, `main`에서 `workflow_dispatch`로 수동 배포할 수도 있습니다.
+개발 의존성은 [`requirements-dev.txt`](requirements-dev.txt)에 고정하고 Build 단계에서 pip 캐시를 사용합니다. cache hit 여부와 의존성 설치 시간은 Actions 실행 요약에 기록됩니다. 선택적 배포를 위해 변경 파일을 검사하며 `site/` 또는 `docs/dora-dashboard.png`가 바뀐 `main` push만 Pages에 배포합니다. `main`에서 `workflow_dispatch`로 수동 배포할 수도 있습니다.
 
-Pages를 처음 사용할 때는 저장소의 **Settings > Pages > Build and deployment**에서 Source를 **GitHub Actions**로 설정합니다. 배포에는 `GITHUB_TOKEN`을 `${{ secrets.GITHUB_TOKEN }}`으로 전달하고 배포 작업에 필요한 `pages: write`, `id-token: write` 권한만 부여하므로 별도의 개인 액세스 토큰이나 저장소 Secret 설정은 필요하지 않습니다.
+Pages는 `gh-pages` 브랜치의 루트에서 배포합니다. 저장소의 **Settings > Pages > Build and deployment**에서 Source를 **Deploy from a branch**, Branch를 **gh-pages**, Folder를 **/(root)**로 설정하세요. Production 배포는 기존 `pr-preview/` 경로를 보존합니다. 별도 PR 워크플로가 같은 저장소의 pull request 미리보기를 게시하고 PR에 링크를 남기며, PR이 닫히면 미리보기 파일을 정리합니다. Fork에서 온 PR은 쓰기 권한을 부여하지 않도록 미리보기를 게시하지 않습니다. 배포에는 `GITHUB_TOKEN`만 사용하며 PAT나 저장소 Secret이 필요하지 않습니다.
 
-배포되는 정적 사이트의 원본은 [`site/index.html`](site/index.html)입니다. PR에서는 빌드와 테스트만 수행하고, `main`에 반영된 경우에만 공개 배포합니다.
+배포되는 정적 사이트의 원본은 [`site/index.html`](site/index.html)입니다. PR 변경 미리보기는 `pr-preview/<PR 번호>/` 경로에, production 사이트는 `gh-pages` 루트에 배포됩니다.
 
 실행 시간과 캐시 hit/miss를 비교한 측정 결과는 [Week 8 최적화 보고서](docs/week-eight-optimization-report.md)를 참고하세요.
+
+## Google Cloud Run 배포
+
+`Package and container` 검증 워크플로가 `main`에서 성공하면 [`cloud-run.yml`](.github/workflows/cloud-run.yml)이 Docker 이미지를 Artifact Registry에 올리고 Cloud Run에 배포합니다. GitHub Actions는 장기 보관 서비스 계정 키 대신 Workload Identity Federation(OIDC)을 사용합니다. GCP 프로젝트 설정, 필수 IAM 권한, GitHub Actions 변수는 [Week 10 배포 안내](docs/week-ten-multiplatform-deployment.md)를 참고하세요. GCP 변수가 아직 설정되지 않은 저장소에서는 배포 job이 건너뛰며, Pages와 CI 검증은 계속 동작합니다.
 
 ## npm 패키지와 Docker 이미지
 
