@@ -32,7 +32,7 @@ jobs:
           mkdir -p _site
           cp site/index.html _site/index.html
           cp docs/dora-dashboard.png _site/dora-dashboard.png
-          cp site/healthz _site/healthz
+          cp site/health _site/health
 
       - name: Deploy or remove pull request preview
         uses: rossjrw/pr-preview-action@v1

@@ -94,8 +94,8 @@ jobs:
             --allow-unauthenticated \
             --port 80 \
             --service-account "$GCP_RUNTIME_SERVICE_ACCOUNT" \
-            --startup-probe "httpGet.path=/healthz,httpGet.port=80,periodSeconds=10,timeoutSeconds=2,failureThreshold=6" \
-            --liveness-probe "httpGet.path=/healthz,httpGet.port=80,periodSeconds=30,timeoutSeconds=2,failureThreshold=3" \
+            --startup-probe "httpGet.path=/health,httpGet.port=80,periodSeconds=10,timeoutSeconds=2,failureThreshold=6" \
+            --liveness-probe "httpGet.path=/health,httpGet.port=80,periodSeconds=30,timeoutSeconds=2,failureThreshold=3" \
             --quiet
 
       - name: Verify deployment and record service URL
@@ -109,8 +109,8 @@ jobs:
             --region "$GCP_REGION" \
             --format='value(status.url)')"
           curl --fail --show-error --silent --retry 12 --retry-delay 5 --retry-connrefused \
-            "${service_url}/healthz" --output "$RUNNER_TEMP/cloud-run-healthz.txt"
-          grep -q "ok" "$RUNNER_TEMP/cloud-run-healthz.txt"
+            "${service_url}/health" --output "$RUNNER_TEMP/cloud-run-health.txt"
+          grep -q "ok" "$RUNNER_TEMP/cloud-run-health.txt"
           curl --fail --show-error --silent "${service_url}/" \
             --output "$RUNNER_TEMP/cloud-run-homepage.html"
           grep -q "OSS Project" "$RUNNER_TEMP/cloud-run-homepage.html"
@@ -119,6 +119,6 @@ jobs:
             echo "### Cloud Run deployment"
             echo "- Image: \`${IMAGE}\`"
             echo "- Service URL: ${service_url}"
-            echo "- Startup and liveness probes: \`/healthz\`"
+            echo "- Startup and liveness probes: \`/health\`"
             echo "- Post-deployment health and homepage checks: passed"
           } >> "$GITHUB_STEP_SUMMARY"
