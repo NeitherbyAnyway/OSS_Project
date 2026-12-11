@@ -21,10 +21,9 @@ jobs:
       pull-requests: write
     steps:
       - name: Check out pull request
-        if: github.event.action != 'closed'
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.action == 'closed' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
 
       - name: Build preview site
         if: github.event.action != 'closed'
