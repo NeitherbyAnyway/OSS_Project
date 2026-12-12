@@ -44,7 +44,7 @@ jobs:
           --output reports/week-13-lean-startup.md
 
       - name: Upload experiment report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lean-startup-weekly-report
           path: reports/week-13-lean-startup.md
