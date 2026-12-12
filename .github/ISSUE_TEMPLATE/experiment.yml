@@ -1,0 +1,49 @@
+name: Experiment log
+description: Record a Lean Startup hypothesis, measurement window, and decision.
+title: "[EXPERIMENT] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include names, email addresses, prompts containing personal data, or raw user transcripts.
+  - type: input
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+      description: State the target persona, expected change, and measurable outcome.
+      placeholder: "For [persona], variant B will improve task success by at least 10 percentage points."
+    validations:
+      required: true
+  - type: input
+    id: experiment_window
+    attributes:
+      label: Experiment window
+      description: Include the UTC start and end dates; the planned window is at least 14 days.
+      placeholder: "2026-12-01 to 2026-12-15 UTC"
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Metrics and sample sizes
+      description: Record task completion, success, duration, satisfaction, and A/B sample sizes.
+    validations:
+      required: true
+  - type: dropdown
+    id: decision
+    attributes:
+      label: Decision
+      options:
+        - Not ready
+        - Persevere
+        - Pivot
+        - Retest
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Decision rationale and follow-up
+      description: Link the weekly report artifact and explain limitations.
+    validations:
+      required: true

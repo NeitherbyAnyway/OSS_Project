@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="익명 사용자 대상 Feature Flag와 A/B 실험을 확인하는 실습 페이지입니다.">
+    <title>Feature flag lab · OSS Project</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: #172033;
+        background: #f4f7fb;
+      }
+
+      body {
+        margin: 0;
+        line-height: 1.6;
+      }
+
+      main {
+        width: min(860px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 48px 0;
+      }
+
+      section {
+        margin-top: 20px;
+        padding: 24px;
+        border: 1px solid #d5deea;
+        border-radius: 12px;
+        background: #fff;
+      }
+
+      h1 {
+        margin-top: 0;
+      }
+
+      .compact section {
+        padding: 12px 16px;
+      }
+
+      .notice {
+        padding: 12px 16px;
+        border-left: 4px solid #0759c7;
+        background: #eef5ff;
+      }
+
+      .error {
+        border-color: #b42318;
+        color: #b42318;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 6px;
+        font-weight: 650;
+      }
+
+      input,
+      button {
+        font: inherit;
+      }
+
+      input {
+        width: min(100%, 420px);
+        padding: 8px 10px;
+        border: 1px solid #9aa8bb;
+        border-radius: 6px;
+      }
+
+      button {
+        margin: 12px 8px 0 0;
+        padding: 9px 14px;
+        border: 0;
+        border-radius: 6px;
+        color: #fff;
+        background: #0759c7;
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #d99a00;
+        outline-offset: 2px;
+      }
+
+      .flag-enabled {
+        color: #176b3a;
+        font-weight: 700;
+      }
+
+      .flag-disabled {
+        color: #5b6574;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="./">← OSS Project</a>
+      <h1>Feature flag lab</h1>
+      <p>각 flag는 Cloud Run 환경 설정과 익명 사용자 ID를 이용해 평가됩니다. 개인 식별 정보는 입력하지 마세요.</p>
+
+      <section>
+        <h2>익명 테스트 사용자</h2>
+        <form id="user-form">
+          <label for="user-id">테스트 ID</label>
+          <input id="user-id" name="userId" maxlength="128" pattern="[A-Za-z0-9][A-Za-z0-9._:-]{0,127}" required>
+          <button type="submit">이 ID로 다시 평가</button>
+          <button id="new-user" type="button">새 익명 ID</button>
+        </form>
+        <p id="user-hash" class="notice" aria-live="polite"></p>
+      </section>
+
+      <section>
+        <h2 id="intro-title">실험 안내</h2>
+        <p id="intro-copy"></p>
+        <button id="experiment-action" type="button">프로젝트 문서 보기</button>
+      </section>
+
+      <section>
+        <h2>Feature Flags</h2>
+        <ul id="flag-list" aria-live="polite"></ul>
+        <div id="metric-explanations" hidden>
+          <h3>DORA metric 설명</h3>
+          <p>배포 빈도는 성공한 배포 수, 리드 타임은 커밋부터 배포까지의 시간입니다.</p>
+          <p>변경 실패율은 실패한 배포 비율, MTTR은 실패 후 복구까지 걸린 평균 시간입니다.</p>
+        </div>
+        <p id="weekly-insights" class="notice" hidden>
+          이번 주 개선 제안: 작은 변경을 자주 배포하고 각 배포의 결과를 확인하세요.
+        </p>
+      </section>
+
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+
+    <script>
+      const userInput = document.getElementById("user-id");
+      const status = document.getElementById("status");
+      const copyByVariant = {
+        control: "프로젝트의 협업 흐름과 DORA 지표를 살펴보세요.",
+        action_oriented: "최신 워크플로와 DORA 지표에서 팀의 다음 개선점을 찾아보세요.",
+      };
+
+      function getUserId() {
+        const queryId = new URLSearchParams(window.location.search).get("userId");
+        const storedId = window.localStorage.getItem("oss-project-anonymous-id");
+        const userId = queryId || storedId || window.crypto.randomUUID();
+        userInput.value = userId;
+        window.localStorage.setItem("oss-project-anonymous-id", userId);
+        return userId;
+      }
+
+      async function sendEvent(event) {
+        const response = await fetch("/api/events", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...event, userId: userInput.value }),
+        });
+        if (!response.ok) {
+          throw new Error(`Event collection failed (${response.status}).`);
+        }
+      }
+
+      async function loadExperiment(userId) {
+        const [flagsResponse, experimentResponse] = await Promise.all([
+          fetch(`/api/flags?userId=${encodeURIComponent(userId)}`, { cache: "no-store" }),
+          fetch(`/api/experiment?userId=${encodeURIComponent(userId)}`, { cache: "no-store" }),
+        ]);
+        if (!flagsResponse.ok || !experimentResponse.ok) {
+          throw new Error("Feature flag service returned an error.");
+        }
+
+        const flagData = await flagsResponse.json();
+        const experiment = await experimentResponse.json();
+        document.getElementById("user-hash").textContent =
+          `익명 사용자 해시: ${flagData.userHash}`;
+        document.body.classList.toggle("compact", flagData.flags.compact_layout);
+        document.getElementById("metric-explanations").hidden =
+          !flagData.flags.metric_explanations;
+        document.getElementById("weekly-insights").hidden =
+          !flagData.flags.weekly_insights;
+
+        const flagList = document.getElementById("flag-list");
+        flagList.replaceChildren();
+        for (const [flagKey, enabled] of Object.entries(flagData.flags)) {
+          const item = document.createElement("li");
+          item.className = enabled ? "flag-enabled" : "flag-disabled";
+          item.textContent = `${flagKey}: ${enabled ? "ON" : "OFF"}`;
+          flagList.append(item);
+          await sendEvent({ eventName: "flag_exposure", flagKey, enabled });
+        }
+
+        const variant = experiment.variant;
+        if (!variant) {
+          throw new Error("The dashboard_intro experiment is disabled.");
+        }
+        document.getElementById("intro-copy").textContent =
+          copyByVariant[variant] || `실험 variant: ${variant}`;
+        await sendEvent({
+          eventName: "experiment_exposure",
+          experimentKey: experiment.experimentKey,
+          variant,
+        });
+        status.className = "";
+        status.textContent = `실험 variant: ${variant}. 배정은 익명 ID마다 일관되게 유지됩니다.`;
+      }
+
+      async function applyUserId(userId) {
+        window.localStorage.setItem("oss-project-anonymous-id", userId);
+        status.className = "";
+        status.textContent = "실험 설정을 불러오는 중입니다.";
+        try {
+          await loadExperiment(userId);
+        } catch (error) {
+          status.className = "error";
+          status.textContent = `${error.message} Cloud Run 배포 주소에서 페이지를 열었는지 확인하세요.`;
+        }
+      }
+
+      document.getElementById("user-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (userInput.reportValidity()) {
+          applyUserId(userInput.value);
+        }
+      });
+
+      document.getElementById("new-user").addEventListener("click", () => {
+        const userId = window.crypto.randomUUID();
+        userInput.value = userId;
+        applyUserId(userId);
+      });
+
+      document.getElementById("experiment-action").addEventListener("click", async () => {
+        try {
+          const response = await fetch(
+            `/api/experiment?userId=${encodeURIComponent(userInput.value)}`,
+            { cache: "no-store" },
+          );
+          if (!response.ok) {
+            throw new Error(`Experiment lookup failed (${response.status}).`);
+          }
+          const experiment = await response.json();
+          await sendEvent({
+            eventName: "experiment_conversion",
+            experimentKey: experiment.experimentKey,
+            variant: experiment.variant,
+          });
+          window.location.href = "https://github.com/NeitherbyAnyway/OSS_Project/blob/main/README.md";
+        } catch (error) {
+          status.className = "error";
+          status.textContent = error.message;
+        }
+      });
+
+      applyUserId(getUserId());
+    </script>
+  </body>
+</html>

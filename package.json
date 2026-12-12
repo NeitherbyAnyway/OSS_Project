@@ -9,14 +9,17 @@
   },
   "files": [
     "bin/serve-dashboard.js",
+    "bin/feature-flags.js",
     "docs/dora-dashboard.png",
-    "site/index.html"
+    "site/index.html",
+    "site/experiments.html",
+    "site/health"
   ],
   "bin": {
     "oss-project-dashboard": "bin/serve-dashboard.js"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-coverage-include=bin/*.js --test",
     "start": "node bin/serve-dashboard.js"
   },
   "publishConfig": {

@@ -65,7 +65,7 @@ jobs:
       - name: Run container and verify dashboard
         shell: bash
         run: |
-          docker run --detach --rm --name dashboard-smoke --publish 127.0.0.1:8080:80 oss-project-dashboard:ci
+          docker run --detach --rm --name dashboard-smoke --publish 127.0.0.1:8080:8080 oss-project-dashboard:ci
           trap 'docker stop dashboard-smoke >/dev/null 2>&1 || true' EXIT
           for attempt in {1..20}; do
             if curl --fail --silent http://127.0.0.1:8080/ -o dashboard-smoke.html; then
@@ -75,8 +75,12 @@ jobs:
           done
           grep -q "OSS Project" dashboard-smoke.html
           curl --fail --silent http://127.0.0.1:8080/dora-dashboard.png -o /dev/null
+          curl --fail --silent http://127.0.0.1:8080/experiments.html -o experiment-smoke.html
+          grep -q "Feature flag lab" experiment-smoke.html
           curl --fail --silent http://127.0.0.1:8080/health -o health-smoke.txt
           grep -q "ok" health-smoke.txt
+          curl --fail --silent "http://127.0.0.1:8080/api/flags?userId=ci-smoke-user" -o flags-smoke.json
+          grep -q '"metric_explanations":true' flags-smoke.json
 
   publish:
     needs: validate

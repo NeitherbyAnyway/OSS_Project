@@ -92,10 +92,10 @@ jobs:
             --region "$GCP_REGION" \
             --platform managed \
             --allow-unauthenticated \
-            --port 80 \
+            --port 8080 \
             --service-account "$GCP_RUNTIME_SERVICE_ACCOUNT" \
-            --startup-probe "httpGet.path=/health,httpGet.port=80,periodSeconds=10,timeoutSeconds=2,failureThreshold=6" \
-            --liveness-probe "httpGet.path=/health,httpGet.port=80,periodSeconds=30,timeoutSeconds=2,failureThreshold=3" \
+            --startup-probe "httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=2,failureThreshold=6" \
+            --liveness-probe "httpGet.path=/health,httpGet.port=8080,periodSeconds=30,timeoutSeconds=2,failureThreshold=3" \
             --quiet
 
       - name: Verify deployment and record service URL

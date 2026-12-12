@@ -1,7 +1,14 @@
-FROM nginx:alpine
+FROM node:22-alpine
 
-COPY site/index.html /usr/share/nginx/html/index.html
-COPY site/health /usr/share/nginx/html/health
-COPY docs/dora-dashboard.png /usr/share/nginx/html/dora-dashboard.png
+WORKDIR /app
 
-EXPOSE 80
+COPY --chown=node:node bin ./bin
+COPY --chown=node:node site ./site
+COPY --chown=node:node docs/dora-dashboard.png ./docs/dora-dashboard.png
+
+ENV HOST=0.0.0.0
+ENV PORT=8080
+
+USER node
+EXPOSE 8080
+CMD ["node", "bin/serve-dashboard.js"]

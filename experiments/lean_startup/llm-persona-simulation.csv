@@ -1,0 +1,11 @@
+simulated_at,participant_id,persona_id,variant,task_completed,task_success,duration_seconds,satisfaction,feedback_code
+2026-12-11T14:27:00Z,sim-P01-0,P01,control,true,false,92,2,confusing
+2026-12-11T14:27:00Z,sim-P02-1,P02,action_oriented,true,true,42,4,useful
+2026-12-11T14:27:00Z,sim-P03-1,P03,control,true,true,55,3,missing
+2026-12-11T14:27:00Z,sim-P04-0,P04,action_oriented,true,true,48,4,useful
+2026-12-11T14:27:00Z,sim-P05-4,P05,control,true,false,80,2,confusing
+2026-12-11T14:27:00Z,sim-P06-2,P06,action_oriented,true,false,68,3,missing
+2026-12-11T14:27:00Z,sim-P07-0,P07,control,true,false,74,2,confusing
+2026-12-11T14:27:00Z,sim-P08-0,P08,action_oriented,true,true,36,4,useful
+2026-12-11T14:27:00Z,sim-P09-0,P09,control,true,true,64,3,missing
+2026-12-11T14:27:00Z,sim-P10-0,P10,action_oriented,true,false,50,3,confusing
